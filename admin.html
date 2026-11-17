@@ -539,6 +539,8 @@ function teamsManager(box){
 /* One list of matches (the same records the website reads). Two views of it:
    SCHEDULE = when and who plays (publish => schedule page + calendar)
    RESULT   = pick a match from the schedule, add goals / scorers / Man of the Match (publish => results page, points table, top scorers) */
+function splitV(v){var x=/^(.*?)\s*\|\|\s*referee:\s*(.*)$/i.exec(String(v||''));return x?{venue:x[1],ref:x[2]}:{venue:String(v||''),ref:''}}
+function joinV(venue,ref){venue=(venue||'').trim();ref=(ref||'').trim();return ref?(venue+' || Referee: '+ref):venue}
 function matchesManager(box,mode){
   var isRes=mode==='result';
   return Promise.all([api('admin_content_get',{key:'s7matches'}),loadPickLists()]).then(function(rs){
@@ -582,7 +584,7 @@ function matchesManager(box,mode){
     function previewSched(m){
       showPv(el('div',{class:'pv'},el('div',{class:'tagp',text:m.status==='published'?'LIVE ON THE SCHEDULE PAGE':'PREVIEW \u2014 NOT VISIBLE TO VISITORS YET'}),
         el('div',{class:'mut',text:[m.no?'Match '+m.no:'',m.stage].filter(Boolean).join(' \u00b7 ')}),el('div',{class:'big',text:(m.home||'TBA')+'   VS   '+(m.away||'TBA')}),
-        el('div',{class:'mut',text:[m.date,m.time].filter(Boolean).join(' \u00b7 ')}),m.venue?el('div',{class:'mut',text:m.venue}):null));
+        el('div',{class:'mut',text:[m.date,m.time].filter(Boolean).join(' \u00b7 ')}),splitV(m.venue).venue?el('div',{class:'mut',text:splitV(m.venue).venue}):null,splitV(m.venue).ref?el('div',{class:'mut',text:'Referee: '+splitV(m.venue).ref}):null));
     }
     function previewRes(m){
       var sc=hasRes(m)?m.hs+' \u2013 '+m.as:'vs';
@@ -600,6 +602,11 @@ function matchesManager(box,mode){
       inp.value=m[k]||'';if(type==='stage'&&STAGES.indexOf(m[k])<0)inp.value='Group Stage';
       inp.addEventListener('input',function(){m[k]=inp.value;stat.textContent='Unsaved changes'});inp.addEventListener('change',function(){m[k]=inp.value});
       return el('div',null,el('label',{text:label}),inp);
+    }
+    function venueField(m,part,label){
+      var inp=el('input',{type:'text'});inp.value=part==='v'?splitV(m.venue).venue:splitV(m.venue).ref;
+      function put(){var c=splitV(m.venue);m.venue=part==='v'?joinV(inp.value,c.ref):joinV(c.venue,inp.value);stat.textContent='Unsaved changes'}
+      inp.addEventListener('input',put);inp.addEventListener('change',put);return el('div',null,el('label',{text:label}),inp);
     }
     /* scorers: one row per player (pick or type a name + goals). Saved in the same "Name - 2" lines as before. */
     function scorersBox(m,k,label){
@@ -641,7 +648,7 @@ function matchesManager(box,mode){
       if(open[m.id]){
         var b=el('div',{class:'mbody'});
         b.append(el('div',{style:'height:10px'}),
-          el('div',{class:'row'},field(m,'no','Match number','number'),field(m,'stage','Stage','stage'),field(m,'date','Date (the calendar jumps to this day)','date'),field(m,'time','Time (e.g. 4:00 PM)','text'),field(m,'venue','Venue','text')),
+          el('div',{class:'row'},field(m,'no','Match number','number'),field(m,'stage','Stage','stage'),field(m,'date','Date (the calendar jumps to this day)','date'),field(m,'time','Time (e.g. 4:00 PM)','text'),venueField(m,'v','Venue'),venueField(m,'r','Referee (optional)')),
           el('div',{class:'row'},field(m,'home','Home team (select or type)','text',{list:'teamlist'}),field(m,'away','Away team (select or type)','text',{list:'teamlist'})));
         p.e.forEach(function(t){b.appendChild(el('div',{class:'perr',text:'\u2716 '+t}))});p.w.forEach(function(t){b.appendChild(el('div',{class:'warn',text:'\u26a0 '+t}))});
         var A=el('div',{class:'flex'});

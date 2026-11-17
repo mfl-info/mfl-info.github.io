@@ -179,6 +179,7 @@
         if (scorerText(m.sh)) row(m.home || '', scorerText(m.sh));
         if (scorerText(m.sa)) row(m.away || '', scorerText(m.sa));
         if (isNum(m.hp) && isNum(m.ap)) row(tt('PENALTIES', 'পেনাল্টি'), (m.home || '') + ' ' + m.hp + ' \u2013 ' + m.ap + ' ' + (m.away || ''));
+        if (m.referee) row(tt('REFEREE', 'রেফারি'), m.referee);
         row(tt('MAN OF THE MATCH', 'ম্যাচ সেরা'), norm(m.motm) || tt('Not published', 'প্রকাশ করা হয়নি'));
         a.appendChild(hd); a.appendChild(sc); a.appendChild(ev); g.appendChild(a);
       });
@@ -297,7 +298,13 @@
     return s;
   }
   function raw(k) { var c = store && store.collections && store.collections[k]; return Array.isArray(c) ? c : []; }
-  function pubMatches() { return raw('s7matches').filter(function (m) { return m && m.status === 'published'; }); }
+  /* The saved match has no referee field, so the referee is kept inside the venue text as  "Venue || Referee: Name". Here it is split back out. */
+  function splitVenue(v) { var x = /^(.*?)\s*\|\|\s*referee:\s*(.*)$/i.exec(String(v || '')); return x ? { venue: x[1], referee: x[2] } : { venue: String(v || ''), referee: '' }; }
+  function pubMatches() {
+    return raw('s7matches').filter(function (m) { return m && m.status === 'published'; }).map(function (m) {
+      var x = splitVenue(m.venue), o = {}; for (var k in m) o[k] = m[k]; o.venue = x.venue; o.referee = x.referee; return o;
+    });
+  }
   /* Season 7 standings: 3 for a win, 1 each for a draw. Only published GROUP matches with a score count, and one match id counts once. */
   function standings() {
     var T = {}, ord = [], seen = {};

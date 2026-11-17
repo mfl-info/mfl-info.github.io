@@ -15,4 +15,4 @@ function build7(){const ms=window.MFL_items?MFL_items('s7results'):[];list7.text
 document.addEventListener('mfl:data',build7);build7();
 document.getElementById('share').onclick=async()=>{const m=window.__selected;if(!m)return;const data={title:'MFL Match Result',text:`${m[2]} ${m[4]} ${m[3]} · ${m[0]} · Man of the Match: ${m[5]}`,url:location.href+'#'+encodeURIComponent(m[0])};if(navigator.share){try{await navigator.share(data)}catch(e){}}else await navigator.clipboard?.writeText(data.url)};
 document.getElementById('copy').onclick=async()=>{await navigator.clipboard?.writeText(location.href);this.textContent='Copied';setTimeout(()=>this.textContent='Copy Link',1200)};
-</script></body></html>
+</script><script src="chat-data.js?v=33"></script><script src="chat.js?v=33"></script></body></html>

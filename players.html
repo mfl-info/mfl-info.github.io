@@ -18,4 +18,4 @@ function draw(){const q=search.value.toLowerCase().trim(),tf=teamFilter.value,rf
 [search,teamFilter,roleFilter].forEach(el=>el.addEventListener('input',draw));[teamFilter,roleFilter].forEach(el=>el.addEventListener('change',draw));
 function compare(){const a=players[+compareA.value],b=players[+compareB.value];const row=(label,va,vb)=>`<div class="cmp-row"><b>${label}</b><span>${va}</span><span>${vb}</span></div>`;document.getElementById('compareResult').innerHTML=`<div class="cmp-head"><div>${a.name}</div><div></div><div>${b.name}</div></div>${row('Full Name',a.fullName,b.fullName)}${row('Team',a.teamName,b.teamName)}${row('Role',roleText(a),roleText(b))}${row('Goals',a.goals||0,b.goals||0)}${row('Player ID',a.playerId,b.playerId)}`}
 [compareA,compareB].forEach(x=>x.addEventListener('change',compare)); draw(); compare();
-</script></body></html>
+</script><script src="chat-data.js?v=33"></script><script src="chat.js?v=33"></script></body></html>
