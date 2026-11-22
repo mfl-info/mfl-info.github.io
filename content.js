@@ -22,13 +22,33 @@
   function okUrl(u) { return /^https?:\/\/[^\s"'<>]+$/i.test(u || '') ? u : ''; }
   function ext(href, label) { var a = h('a', 'mfl-link', label); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
   var ALLOW = { B: 1, I: 1, STRONG: 1, EM: 1, BR: 1, A: 1, SPAN: 1, SMALL: 1, U: 1, SUB: 1, SUP: 1, TIME: 1 };
-  function clean(html) {                                   // keep only simple formatting
+  var COLOR_OK = /^#[0-9a-f]{6}$/i;
+  function hexOf(v) {                                     // "rgb(1, 2, 3)" or "#abc" or "#aabbcc" -> "#aabbcc", anything else -> ''
+    v = String(v || '').trim();
+    var m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(v);
+    if (m) return '#' + [m[1], m[2], m[3]].map(function (n) { n = Math.min(255, +n); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
+    if (/^#[0-9a-f]{3}$/i.test(v)) return '#' + v.slice(1).split('').map(function (x) { return x + x; }).join('').toLowerCase();
+    return COLOR_OK.test(v) ? v.toLowerCase() : '';
+  }
+  function spanColor(c) { var m = /(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(c.getAttribute('style') || ''); return m ? hexOf(m[1]) : ''; }
+  function clean(html) {                                   // keep only simple formatting (bold, italic, links and text colours)
     var t = document.createElement('template'); t.innerHTML = html;
     (function walk(n) {
       Array.prototype.slice.call(n.childNodes).forEach(function (c) {
         if (c.nodeType === 1) {
+          if (c.tagName === 'FONT') {                       // older browsers write <font color>
+            var sp = document.createElement('span'), fc = hexOf(c.getAttribute('color'));
+            if (fc) sp.setAttribute('style', 'color:' + fc);
+            while (c.firstChild) sp.appendChild(c.firstChild); c.replaceWith(sp); c = sp;
+          }
           walk(c);
           if (!ALLOW[c.tagName]) { c.replaceWith.apply(c, Array.prototype.slice.call(c.childNodes)); return; }
+          if (c.tagName === 'SPAN') {
+            var col = spanColor(c);
+            Array.prototype.slice.call(c.attributes).forEach(function (a) { c.removeAttribute(a.name); });
+            if (!col) { c.replaceWith.apply(c, Array.prototype.slice.call(c.childNodes)); return; }   // a span without a colour does nothing
+            c.setAttribute('style', 'color:' + col); return;
+          }
           Array.prototype.slice.call(c.attributes).forEach(function (a) {
             var ok = c.tagName === 'A' && a.name === 'href' && /^(https?:\/\/|\/|#|mailto:|[a-z0-9_-]+\.html)/i.test(a.value);
             if (!ok) c.removeAttribute(a.name);
@@ -457,7 +477,9 @@
   var SKIP = { SCRIPT: 1, STYLE: 1, BUTTON: 1, INPUT: 1, SELECT: 1, TEXTAREA: 1, SVG: 1, IMG: 1, SUMMARY: 1, LABEL: 1, OPTION: 1, TIME: 0 };
   function plain(el) {
     for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
-      if (!ALLOW[c.tagName] || c.tagName === 'SPAN' && c.attributes.length) return false;
+      if (!ALLOW[c.tagName]) return false;
+      if (c.tagName === 'SPAN' && c.attributes.length === 1 && c.hasAttribute('style') && spanColor(c) && /^\s*color\s*:[^;]*;?\s*$/i.test(c.getAttribute('style'))) { if (!plain(c)) return false; continue; }
+      if (c.tagName === 'SPAN' && c.attributes.length) return false;
       for (var i = 0; i < c.attributes.length; i++) if (!(c.tagName === 'A' && c.attributes[i].name === 'href')) return false;
       if (!plain(c)) return false;
     }
@@ -558,8 +580,41 @@
     } else if (mode === 'edit') {
       bar.appendChild(h('span', 'mfl-bar-tag', 'Editing ' + (lang() === 'bn' ? '(বাংলা)' : '(English)')));
       btn('💾 Save', saveEdit, 'gold'); btn('Cancel', cancelEdit);
+      palette();
     } else bar.appendChild(h('span', 'mfl-bar-tag', 'Saving…'));
   }
+
+  /* ---------- text colours: any sentence, or any single word, in a colour of the website ---------- */
+  var PALETTE = [['White', '#ffffff'], ['Cream', '#f7f2e8'], ['Gold', '#d8ad4b'], ['Light gold', '#f2d37b'], ['Red', '#c41622'], ['Dark red', '#8e0710'], ['Green', '#7ee2b4'], ['Grey', '#9b9b9b']];
+  function editableOf(node) { var el = node && (node.nodeType === 1 ? node : node.parentElement); return el && el.closest ? el.closest('[contenteditable="true"]') : null; }
+  var palTmr = 0;
+  function palHint(msg) { var e = document.getElementById('mfl-pal-help'); if (!e) return; e.textContent = msg; e.className = 'mfl-pal-help warn'; clearTimeout(palTmr); palTmr = setTimeout(function () { e.textContent = PAL_HELP; e.className = 'mfl-pal-help'; }, 3500); }
+  var PAL_HELP = 'Select a word (double-click it) or a few words, then press a colour. Click once inside a text, without selecting, to colour the whole text.';
+  function applyColour(hex, saved) {
+    var sel = window.getSelection();
+    if (saved) { sel.removeAllRanges(); sel.addRange(saved); }
+    var el = sel && sel.rangeCount ? editableOf(sel.anchorNode) : null;
+    if (!el || el !== editableOf(sel.focusNode)) { palHint('Click inside a text first, or select words inside one text.'); return; }
+    if (sel.isCollapsed) { var r = document.createRange(); r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r); }
+    try { document.execCommand('styleWithCSS', false, true); if (hex === null) document.execCommand('removeFormat'); else document.execCommand('foreColor', false, hex); } catch (e) {}
+  }
+  function palette() {
+    var box = h('div', 'mfl-pal'), row = h('div', 'mfl-pal-row'), saved = null;
+    row.appendChild(h('span', 'mfl-pal-t', 'Text colour'));
+    function keep(b) { b.addEventListener('mousedown', function (e) { e.preventDefault(); }); }       // keep the selected words selected
+    PALETTE.forEach(function (p) {
+      var b = h('button', 'mfl-sw'); b.type = 'button'; b.style.background = p[1]; b.title = p[0]; b.setAttribute('aria-label', p[0]); keep(b);
+      b.addEventListener('click', function () { applyColour(p[1]); }); row.appendChild(b);
+    });
+    var pick = h('input', 'mfl-pick'); pick.type = 'color'; pick.value = '#d8ad4b'; pick.title = 'Any other colour'; pick.setAttribute('aria-label', 'Any other colour');
+    pick.addEventListener('mousedown', function () { var s = window.getSelection(); saved = s.rangeCount ? s.getRangeAt(0).cloneRange() : null; });
+    pick.addEventListener('change', function () { applyColour(pick.value, saved); });
+    row.appendChild(pick);
+    var clr = h('button', 'mfl-clr', 'Clear colour'); clr.type = 'button'; keep(clr); clr.addEventListener('click', function () { applyColour(null); }); row.appendChild(clr);
+    var help = h('div', 'mfl-pal-help', PAL_HELP); help.id = 'mfl-pal-help';
+    box.appendChild(row); box.appendChild(help); bar.appendChild(box);
+  }
+
   function initAdmin() {
     if (!token || !BASE || RAW) return;
     api('admin_ping', {}).then(function (r) {

@@ -301,11 +301,11 @@ function tMedia(box){
 
 /* ---------------- edit page text ---------------- */
 function tPages(box){
-  var k=card('Edit any text on the website','1) Open a page below.  2) Press the gold "✏️ Edit text" button (bottom-left).  3) Click on any text and type.  4) Press "💾 Save".  Switch the site to বাংলা first to edit the Bangla text. "Undo my edits" brings back the original text of that page.');
+  var k=card('Edit any text on the website','1) Open a page below.  2) Press the gold "✏️ Edit text" button (bottom-left).  3) Click on any text and type.  4) Press "💾 Save".  TEXT COLOUR: select a word (double-click it) or a few words, then press a colour in the bar at the bottom. Click once inside a text without selecting to colour the whole sentence. Every word can have its own colour. \"Clear colour\" removes it. Colours are saved for the language you are editing, so colour the Bangla text too in Bangla mode.  Switch the site to বাংলা first to edit the Bangla text. "Undo my edits" brings back the original text of that page.');
   var pages=[['index.html','Home'],['teams.html','Teams'],['schedule.html','Schedule'],['results.html','Results'],['scorer.html','Scorers'],['points.html','Points'],['awards.html','Awards'],['updates.html','Updates'],['register.html','Register'],['status.html','Status'],['faq.html','FAQ'],['rules.html','Rules'],['contact.html','Contact'],['about.html','About'],['gallery.html','Gallery'],['highlights.html','Highlights'],['poll.html','Fan poll'],['volunteer.html','Volunteer'],['archive.html','Season archive']];
   k.appendChild(el('div',{class:'flex'},pages.map(function(p){return el('a',{class:'btn sm',href:p[0]+'?mfl-edit=1',text:p[1]})})));
   box.appendChild(k);
-  box.appendChild(card('Good to know','Text changes show for everyone within a minute. Lists (news, Season 7 teams, schedule, results, awards, photos, videos) are edited in their own tabs. Photos of Season 6 players and the Season 6 archive stay as they are.'));
+  box.appendChild(card('Good to know','Text changes show for everyone within a minute. Lists (news, Season 7 teams, schedule, results, awards, photos, videos) are edited in their own tabs. Colours work on the text of every page. The names inside the Season 7 schedule and result cards follow the website design. Photos of Season 6 players and the Season 6 archive stay as they are.'));
 }
 
 

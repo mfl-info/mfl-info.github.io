@@ -738,3 +738,15 @@ html.mfl-editing [contenteditable=true]:focus{outline-style:solid;background:rgb
 .motm-card .motm-sub{text-align:center;color:#aaa;font-size:13px;padding-bottom:4px}
 .mfl-body .regular-list{margin-top:18px}
 @media(max-width:560px){.motm-card .motm-name{font-size:26px}.mfl-calendar.mfl-s7cal{padding:16px}}
+
+
+/* ===== v36: text colour palette in the edit bar ===== */
+#mfl-bar .mfl-pal{flex:1 0 100%;margin-top:4px;padding-top:8px;border-top:1px solid #3a2a2a}
+#mfl-bar .mfl-pal-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#mfl-bar .mfl-pal-t{font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:#bda878;margin-right:2px}
+#mfl-bar .mfl-sw{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);cursor:pointer}
+#mfl-bar .mfl-sw:hover,#mfl-bar .mfl-sw:focus-visible{border-color:#fff;transform:scale(1.12)}
+#mfl-bar .mfl-pick{width:36px;height:32px;padding:0;border:2px solid rgba(255,255,255,.55);border-radius:8px;background:none;cursor:pointer}
+#mfl-bar .mfl-clr{min-height:32px;padding:4px 10px;font-size:12px}
+#mfl-bar .mfl-pal-help{margin-top:6px;font-size:12px;line-height:1.4;color:#b8ab9a;max-width:520px}
+#mfl-bar .mfl-pal-help.warn{color:#ffb4b4}
