@@ -1,6 +1,27 @@
-/* MFL Helper chat: a free chat box that answers from chat-data.js and from the match data on this site. No AI, no server, no key. */
+/* MFL Helper chat. This small loader adds the "Help Center" link to the footer and downloads the answers (chat-data.js, about 120 KB) only when the chat is opened. */
 (function () {
-  var D = window.MFL_CHAT; if (!D) return;
+  var LABEL = ['Help Center', 'সহায়তা কেন্দ্র'], built = false, link = null;
+  function isBn() { return document.documentElement.getAttribute('lang') === 'bn'; }
+  function loadData(cb) {
+    if (window.MFL_CHAT) { cb(); return; }
+    var sc = document.createElement('script'); sc.src = 'chat-data.js?v=37'; sc.onload = cb; document.head.appendChild(sc);
+  }
+  function openChat() { loadData(function () { MAIN(); if (window.MFL_CHAT_OPEN) window.MFL_CHAT_OPEN(); }); }
+  function boot() {
+    var fl = document.querySelector('footer .flinks');
+    if (fl) {
+      link = document.createElement('a'); link.href = '#help'; link.setAttribute('data-js', '1'); link.setAttribute('data-mfl-chat', '1'); link.textContent = LABEL[isBn() ? 1 : 0];
+      var faq = fl.querySelector('a[href="faq.html"]'); if (faq && faq.nextSibling) fl.insertBefore(link, faq.nextSibling); else fl.appendChild(link);
+      link.addEventListener('click', function (e) { e.preventDefault(); openChat(); });
+      new MutationObserver(function () { if (!built) link.textContent = LABEL[isBn() ? 1 : 0]; }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      if (location.hash === '#help') openChat();
+    } else loadData(MAIN);               // a few pages have no link row in the footer: they get the round chat button straight away
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  function MAIN() {
+    if (built) return; var D = window.MFL_CHAT; if (!D) return; built = true;
+
   var BN = /[\u0980-\u09ff]/;
 
   /* ================================================================ keyword matching */
@@ -273,12 +294,8 @@
     panel.appendChild(head); panel.appendChild(msgs); panel.appendChild(foot);
     document.body.appendChild(panel);
 
-    /* the "Help Center" link in the footer (next to Rules / FAQ / Contact). The round button is only used when D.floating is true or there is no footer. */
-    var footLink = null, fl = document.querySelector('footer .flinks');
-    if (fl) {
-      footLink = el('a', '', ''); footLink.href = '#help'; footLink.setAttribute('data-js', '1'); footLink.setAttribute('data-mfl-chat', '1');
-      var faq = fl.querySelector('a[href="faq.html"]'); if (faq && faq.nextSibling) fl.insertBefore(footLink, faq.nextSibling); else fl.appendChild(footLink);
-    }
+    /* the "Help Center" link in the footer was added by the loader above */
+    var footLink = document.querySelector('a[data-mfl-chat]');
     if (D.floating || !footLink) document.body.appendChild(fab);
 
     var started = false;
@@ -491,13 +508,12 @@
     function open() { panel.classList.add('open'); fab.style.display = 'none'; start(); setTimeout(function () { inp.focus(); }, 30); }
     function shut() { panel.classList.remove('open'); fab.style.display = ''; (footLink && !D.floating ? footLink : fab).focus(); }
     fab.addEventListener('click', open); close.addEventListener('click', shut);
-    if (footLink) footLink.addEventListener('click', function (e) { e.preventDefault(); open(); });
     form.addEventListener('submit', function (e) { e.preventDefault(); var q = inp.value; inp.value = ''; ask(q); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) shut(); });
     ui(); new MutationObserver(ui).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-    if (location.hash === '#help') open();
     window.MFL_CHAT_OPEN = open;
   }
   window.MFL_CHAT_ENGINE = { find: find, parseMatchQuery: parseMatchQuery };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  }
 })();
