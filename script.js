@@ -129,7 +129,6 @@ var fl=document.querySelector('footer .flinks');if(fl&&!fl.querySelector('[href=
 
 /* ===== PWA / install ===== */
 (function(){
-  if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
   var deferred=null;
   window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; document.querySelectorAll('[data-install-app]').forEach(function(b){ b.hidden=false; }); });
   document.addEventListener('click',function(e){ var b=e.target.closest('[data-install-app]'); if(!b||!deferred)return; deferred.prompt(); deferred.userChoice.finally(function(){deferred=null; document.querySelectorAll('[data-install-app]').forEach(function(x){x.hidden=true;});}); });
